@@ -1,29 +1,32 @@
-import React, { useCallback } from "react";
-import { Text, View, StyleSheet, TouchableOpacity, useColorScheme, SafeAreaView } from "react-native";
-import { MaterialCommunityIcons, FontAwesome } from "@expo/vector-icons";
-import { useOAuth, useAuth } from "@clerk/clerk-expo";
+import { useColorScheme } from '../hooks/useAppTheme';
+import { useAuth, useOAuth } from "@clerk/clerk-expo";
+import { FontAwesome } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
-import { Redirect } from "expo-router";
+import React, { useCallback } from "react";
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
 
 WebBrowser.maybeCompleteAuthSession();
 
 export default function Index() {
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   
-  if (isSignedIn) {
-    return <Redirect href="/(tabs)" />;
+  if (!isLoaded) {
+    return null;
   }
 
+  // Auth redirection is now handled centrally in the root _layout.tsx
+  // This prevents crashes during login transitions.
+
   const colorScheme = useColorScheme();
-  const isDarkMode = colorScheme !== "light";
+  const isDark = colorScheme === 'dark';
 
   const theme = {
-    background: isDarkMode ? "#0d2818" : "#eafafa", 
-    text: isDarkMode ? "#ffffff" : "#0d2818",
-    buttonBackground: isDarkMode ? "#1B4332" : "#ffffff",
-    buttonBorder: isDarkMode ? "#2d6a4f" : "#2d6a4f",
-    iconColor: isDarkMode ? "#ffffff" : "#0d2818",
-    logoColor: isDarkMode ? "#04B157" : "#2d6a4f",
+    background: isDark ? "#121212" : "#FAF9F6",
+    text: isDark ? "#FFFFFF" : "#1C1C1E",
+    buttonBackground: isDark ? "#1C1C1E" : "#FFFFFF",
+    buttonBorder: isDark ? "#2C2C2E" : "#E5E5EA",
+    iconColor: isDark ? "#FFFFFF" : "#1C1C1E",
+    logoColor: "#FF6B00",
   };
 
   const { startOAuthFlow: startGoogleFlow } = useOAuth({ strategy: "oauth_google" });
@@ -48,7 +51,11 @@ export default function Index() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.content}>
         <View style={styles.logoContainer}>
-          <MaterialCommunityIcons name="silverware-fork-knife" size={120} color={theme.logoColor} />
+          <Image 
+            source={require('../assets/images/Recipie.png')} 
+            style={{ width: 150, height: 150, marginBottom: 12 }} 
+            resizeMode="contain" 
+          />
           <Text style={[styles.title, { color: theme.text }]}>Recipie</Text>
           <Text style={[styles.subtitle, { color: theme.text }]}>Your AI Cooking Assistant</Text>
         </View>

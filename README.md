@@ -1,50 +1,76 @@
-# Welcome to your Expo app 👋
+# Recipie - Your AI Cooking Assistant 👋
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Recipie is a modern, feature-rich mobile application designed to revolutionize your culinary experience. Powered by Google Gemini AI and built with Expo, Recipie helps you discover new meals, organize your favorites, and even create your own culinary masterpieces with ease.
 
-## Get started
+## 🌟 Key Features
 
-1. Install dependencies
+- **AI Cooking Assistant**: Chat with "Recipie AI" (powered by Gemini) to get instant recipe ideas, cooking tips, or help with ingredients you already have.
+- **Dynamic Dark Mode**: Seamlessly adapts to your system preferences or can be toggled manually within the app for a premium visual experience.
+- **Smart Push Notifications**: Get daily inspiration with timely cooking reminders scheduled specifically for morning and noon.
+- **Recipe Management**: 
+  - Save favorites from Global search.
+  - Create and store your own custom recipes in the database.
+  - View detailed instructions and ingredients for any meal.
+- **Global Search**: Discover thousands of recipes from `TheMealDB` with real-time filtering and categorization.
+- **Personalized Profile**: Manage your added recipes, liked meals, and appearance settings in one place.
 
+## 🛠 Tech Stack
+
+- **Framework**: [Expo](https://expo.dev) / React Native
+- **Authentication**: [Clerk](https://clerk.com)
+- **Database**: [NeonDB](https://neon.tech) (PostgreSQL)
+- **AI Engine**: [Google Gemini Pro](https://ai.google.dev/)
+- **Recipe API**: [TheMealDB](https://www.themealdb.com/)
+- **Storage**: AsyncStorage for persistent theme preferences.
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js (v18 or later)
+- Expo Go app on your physical device or an Android/iOS emulator.
+
+### Installation
+
+1. Clone the repository
+2. Install dependencies:
    ```bash
    npm install
    ```
 
-2. Start the app
+### Environment Variables
 
-   ```bash
-   npx expo start
-   ```
+Create a `.env` file in the root directory and add the following:
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```env
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_key
+EXPO_PUBLIC_DATABASE_URL=your_neondb_url
+EXPO_PUBLIC_GEMINI_API_KEY=your_gemini_key
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## 📱 Development
 
-## Learn more
+Start the development server:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npx expo start
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## 🏗 Building for Production
 
-## Join the community
+This project uses [EAS Build](https://docs.expo.dev/build/introduction/) for generating standalone binaries.
 
-Join our community of developers creating universal apps.
+### Android APK (Preview)
+To generate a standalone APK for testing:
+```bash
+eas build -p android --profile preview
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### Android App Bundle (Production)
+```bash
+eas build -p android --profile production
+```
+
+## 📄 License
+
+This project is licensed under the MIT License.

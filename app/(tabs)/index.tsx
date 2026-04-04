@@ -1,18 +1,32 @@
+import { useColorScheme } from '../../hooks/useAppTheme';
 import React from 'react';
-import { Text, View, StyleSheet, useColorScheme, SafeAreaView } from 'react-native';
+import { StyleSheet, ScrollView, SafeAreaView, Platform, StatusBar } from 'react-native';
 
-const index = () => {
-  const colorScheme = useColorScheme();
-  const isDarkMode = colorScheme !== 'light';
+import Header from '../../components/Home/Header';
+import SearchBar from '../../components/Home/SearchBar';
+import HeroBanner from '../../components/Home/HeroBanner';
+import QuickSuggestions from '../../components/Home/QuickSuggestions';
+import PopularRecipes from '../../components/Home/PopularRecipes';
+
+export default function HomeFeed() {
+  const isDark = useColorScheme() === 'dark';
   
   const theme = {
-    background: isDarkMode ? "#0d2818" : "#eafafa",
-    text: isDarkMode ? "#ffffff" : "#0d2818",
+    background: isDark ? "#121212" : "#FAF9F6",
   };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <Text style={[styles.text, { color: theme.text }]}>Home (Recipes feed)</Text>
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <Header />
+        <SearchBar />
+        <HeroBanner />
+        <QuickSuggestions />
+        <PopularRecipes />
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -20,13 +34,9 @@ const index = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
-  text: {
-    fontSize: 20,
-    fontWeight: 'bold',
+  scrollContent: {
+    paddingBottom: 20,
   }
 });
-
-export default index;
