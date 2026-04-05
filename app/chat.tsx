@@ -1,13 +1,15 @@
-import { useColorScheme } from '../hooks/useAppTheme';
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, StatusBar, ActivityIndicator, Alert } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useColorScheme } from '../hooks/useAppTheme';
 
 // Initialize the Google Generative AI client
 const genAI = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || "");
+// gemini-2.5-flash is the current recommended performance model
 const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
 
 interface Message {
   id: string;
@@ -76,8 +78,18 @@ export default function ChatScreen() {
       setMessages(prev => [...prev, aiMsg]);
     } catch (e) {
       console.error('LLM Fetch Error:', e);
-      // Inform the user gracefully of failure
-      setMessages(prev => [...prev, { id: 'err', role: 'ai', text: "I'm sorry, my systems are currently taking a break. Please try again soon." }]);
+      
+      // Use a unique ID like Date.now() instead of just 'err'
+      const errorId = `err-${Date.now()}`; 
+      
+      setMessages(prev => [
+        ...prev, 
+        { 
+          id: errorId, 
+          role: 'ai', 
+          text: "I'm sorry, my systems are currently taking a break. Please try again soon." 
+        }
+      ]);
     } finally {
       setLoading(false);
     }

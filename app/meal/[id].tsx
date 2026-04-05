@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView, Image, ActivityIndicator, TouchableOpacity, Platform, StatusBar } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather, FontAwesome } from '@expo/vector-icons';
+import { useAuth } from '@clerk/clerk-expo';
+import sql from '../../lib/db';
 
 export default function MealDetails() {
   const { id } = useLocalSearchParams();
@@ -11,6 +13,7 @@ export default function MealDetails() {
   const [meal, setMeal] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { userId } = useAuth();
 
   // Track if it's "favorited"
   const [liked, setLiked] = useState(false);
@@ -34,6 +37,14 @@ export default function MealDetails() {
         
         if (data.meals) {
           setMeal(data.meals[0]);
+          
+          // Check if it's liked in DB
+          if (userId) {
+            const dbLike = await sql`SELECT 1 FROM favorites WHERE user_id = ${userId} AND meal_id = ${id}`;
+            if (dbLike.length > 0) {
+              setLiked(true);
+            }
+          }
         } else {
           setError('Meal not found!');
         }
@@ -48,7 +59,30 @@ export default function MealDetails() {
     if (id) {
       fetchMealDetails();
     }
-  }, [id]);
+  }, [id, userId]);
+
+  const toggleFavorite = async () => {
+    if (!userId || !meal) return;
+    
+    const newLiked = !liked;
+    setLiked(newLiked);
+    
+    try {
+      if (newLiked) {
+        await sql`
+          INSERT INTO favorites (user_id, meal_id, meal_name, meal_image, meal_time, meal_rating)
+          VALUES (${userId}, ${meal.idMeal}, ${meal.strMeal}, ${meal.strMealThumb}, '15-20 min', '4.8')
+          ON CONFLICT (user_id, meal_id) DO NOTHING
+        `;
+      } else {
+        await sql`DELETE FROM favorites WHERE user_id = ${userId} AND meal_id = ${meal.idMeal}`;
+      }
+    } catch (err) {
+      console.error('Failed to toggle favorite in DB:', err);
+      // Rollback UI state on failure
+      setLiked(!newLiked);
+    }
+  };
 
   if (loading) {
     return (
@@ -93,7 +127,7 @@ export default function MealDetails() {
         <TouchableOpacity style={[styles.iconCircularButton, { backgroundColor: theme.iconButtonBg }]} onPress={() => router.back()}>
           <Feather name="arrow-left" size={20} color={theme.text} />
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.iconCircularButton, { backgroundColor: theme.iconButtonBg }]} onPress={() => setLiked(!liked)}>
+        <TouchableOpacity style={[styles.iconCircularButton, { backgroundColor: theme.iconButtonBg }]} onPress={toggleFavorite}>
           <FontAwesome name={liked ? "heart" : "heart-o"} size={20} color={liked ? "#FF3B30" : theme.text} />
         </TouchableOpacity>
       </View>

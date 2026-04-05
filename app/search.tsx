@@ -1,8 +1,10 @@
-import { useColorScheme } from '../hooks/useAppTheme';
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TextInput, FlatList, ActivityIndicator, TouchableOpacity, Image, Platform, StatusBar } from 'react-native';
 import { Feather, FontAwesome } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Platform, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useAuth } from '@clerk/clerk-expo';
+import sql from '../lib/db';
+import { useColorScheme } from '../hooks/useAppTheme';
 
 // Custom hook to debounce fast typing
 function useDebounce<T>(value: T, delay: number): T {
@@ -30,6 +32,8 @@ export default function SearchScreen() {
   const [meals, setMeals] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [likedMealIds, setLikedMealIds] = useState<Set<string>>(new Set());
+  const { userId } = useAuth();
 
   const isDark = useColorScheme() === 'dark';
   const theme = {
@@ -41,6 +45,20 @@ export default function SearchScreen() {
     badgeText: isDark ? "#FFD700" : "#FF6B00",
     badgeBg: isDark ? "#2A1A08" : "#FDF3E1",
   };
+
+  // Fetch liked meals when userId is available
+  useEffect(() => {
+    const fetchLikes = async () => {
+      if (!userId) return;
+      try {
+        const dbLikes = await sql`SELECT meal_id FROM favorites WHERE user_id = ${userId}`;
+        setLikedMealIds(new Set(dbLikes.map((l: any) => l.meal_id)));
+      } catch (err) {
+        console.error('Failed to fetch favorites:', err);
+      }
+    };
+    fetchLikes();
+  }, [userId]);
 
   // Effect runs every time the debounced query changes
   useEffect(() => {
@@ -71,32 +89,68 @@ export default function SearchScreen() {
     searchMeals();
   }, [debouncedQuery]);
 
-  const renderMealItem = ({ item }: { item: any }) => (
-    <TouchableOpacity style={[styles.card, { backgroundColor: theme.surface }]}>
-      <Image source={{ uri: item.strMealThumb }} style={styles.thumbnail} />
-      
-      <View style={styles.cardContent}>
-        <View style={styles.topRow}>
-          <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>{item.strMeal}</Text>
-          <TouchableOpacity style={styles.favoriteButton}>
-            <FontAwesome name="heart-o" size={20} color={theme.secondaryText} />
-          </TouchableOpacity>
-        </View>
+  const toggleFavorite = async (item: any) => {
+    if (!userId) return;
+    
+    const isLiked = likedMealIds.has(item.idMeal);
+    
+    try {
+      if (isLiked) {
+        await sql`DELETE FROM favorites WHERE user_id = ${userId} AND meal_id = ${item.idMeal}`;
+        setLikedMealIds(prev => {
+          const next = new Set(prev);
+          next.delete(item.idMeal);
+          return next;
+        });
+      } else {
+        await sql`
+          INSERT INTO favorites (user_id, meal_id, meal_name, meal_image, meal_time, meal_rating)
+          VALUES (${userId}, ${item.idMeal}, ${item.strMeal}, ${item.strMealThumb}, '15-20 min', '4.8')
+        `;
+        setLikedMealIds(prev => new Set(prev).add(item.idMeal));
+      }
+    } catch (err) {
+      console.error('Failed to toggle favorite:', err);
+    }
+  };
 
-        <View style={styles.bottomRow}>
-          <View style={styles.metaRow}>
-            <Feather name="tag" size={14} color={theme.secondaryText} />
-            <Text style={[styles.metaText, { color: theme.secondaryText }]}>{item.strCategory}</Text>
+  const renderMealItem = ({ item }: { item: any }) => {
+    const isLiked = likedMealIds.has(item.idMeal);
+    
+    return (
+      <TouchableOpacity 
+        style={[styles.card, { backgroundColor: theme.surface }]}
+        onPress={() => router.push(`/meal/${item.idMeal}`)}
+      >
+        <Image source={{ uri: item.strMealThumb }} style={styles.thumbnail} />
+        
+        <View style={styles.cardContent}>
+          <View style={styles.topRow}>
+            <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>{item.strMeal}</Text>
+            <TouchableOpacity style={styles.favoriteButton} onPress={() => toggleFavorite(item)}>
+              <FontAwesome 
+                name={isLiked ? "heart" : "heart-o"} 
+                size={20} 
+                color={isLiked ? "#FF3B30" : theme.secondaryText} 
+              />
+            </TouchableOpacity>
           </View>
-          
-          <View style={[styles.badge, { backgroundColor: theme.badgeBg }]}>
-            <Feather name="map-pin" size={12} color="#FF6B00" />
-            <Text style={[styles.badgeText, { color: theme.badgeText }]}>{item.strArea}</Text>
+
+          <View style={styles.bottomRow}>
+            <View style={styles.metaRow}>
+              <Feather name="tag" size={14} color={theme.secondaryText} />
+              <Text style={[styles.metaText, { color: theme.secondaryText }]}>{item.strCategory}</Text>
+            </View>
+            
+            <View style={[styles.badge, { backgroundColor: theme.badgeBg }]}>
+              <Feather name="map-pin" size={12} color="#FF6B00" />
+              <Text style={[styles.badgeText, { color: theme.badgeText }]}>{item.strArea}</Text>
+            </View>
           </View>
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>

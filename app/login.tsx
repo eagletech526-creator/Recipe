@@ -2,8 +2,8 @@ import { useColorScheme } from '../hooks/useAppTheme';
 import { useAuth, useOAuth } from "@clerk/clerk-expo";
 import { FontAwesome } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
-import React, { useCallback } from "react";
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
+import React, { useCallback, useState } from "react";
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Image, ActivityIndicator } from 'react-native';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -32,8 +32,10 @@ export default function Index() {
   const { startOAuthFlow: startGoogleFlow } = useOAuth({ strategy: "oauth_google" });
   const { startOAuthFlow: startAppleFlow } = useOAuth({ strategy: "oauth_apple" });
   const { startOAuthFlow: startGithubFlow } = useOAuth({ strategy: "oauth_github" });
+  const [loadingAuth, setLoadingAuth] = useState<string | null>(null);
 
-  const handleOAuth = useCallback(async (startFlow: any) => {
+  const handleOAuth = useCallback(async (startFlow: any, provider: string) => {
+    setLoadingAuth(provider);
     try {
       const { createdSessionId, signIn, signUp, setActive } = await startFlow();
 
@@ -44,6 +46,8 @@ export default function Index() {
       }
     } catch (err) {
       console.error("OAuth error", err);
+    } finally {
+      setLoadingAuth(null);
     }
   }, []);
 
@@ -53,7 +57,7 @@ export default function Index() {
         <View style={styles.logoContainer}>
           <Image 
             source={require('../assets/images/Recipie.png')} 
-            style={{ width: 150, height: 150, marginBottom: 12 }} 
+            style={{ width: 240, height: 240, marginBottom: 12 }} 
             resizeMode="contain" 
           />
           <Text style={[styles.title, { color: theme.text }]}>Recipie</Text>
@@ -62,26 +66,41 @@ export default function Index() {
 
         <View style={styles.buttonContainer}>
           <TouchableOpacity 
-            style={[styles.button, { backgroundColor: theme.buttonBackground, borderColor: theme.buttonBorder }]} 
-            onPress={() => handleOAuth(startGoogleFlow)}
+            style={[styles.button, { backgroundColor: theme.buttonBackground, borderColor: theme.buttonBorder }, loadingAuth && { opacity: 0.6 }]} 
+            onPress={() => handleOAuth(startGoogleFlow, 'google')}
+            disabled={loadingAuth !== null}
           >
-            <FontAwesome name="google" size={24} color={theme.iconColor} style={styles.buttonIcon} />
+            {loadingAuth === 'google' ? (
+              <ActivityIndicator color={theme.iconColor} style={styles.buttonIcon} />
+            ) : (
+              <FontAwesome name="google" size={24} color={theme.iconColor} style={styles.buttonIcon} />
+            )}
             <Text style={[styles.buttonText, { color: theme.text }]}>Continue with Google</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
-            style={[styles.button, { backgroundColor: theme.buttonBackground, borderColor: theme.buttonBorder }]}
-            onPress={() => handleOAuth(startGithubFlow)}
+            style={[styles.button, { backgroundColor: theme.buttonBackground, borderColor: theme.buttonBorder }, loadingAuth && { opacity: 0.6 }]}
+            onPress={() => handleOAuth(startGithubFlow, 'github')}
+            disabled={loadingAuth !== null}
           >
-            <FontAwesome name="github" size={24} color={theme.iconColor} style={styles.buttonIcon} />
+            {loadingAuth === 'github' ? (
+              <ActivityIndicator color={theme.iconColor} style={styles.buttonIcon} />
+            ) : (
+              <FontAwesome name="github" size={24} color={theme.iconColor} style={styles.buttonIcon} />
+            )}
             <Text style={[styles.buttonText, { color: theme.text }]}>Continue with GitHub</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
-            style={[styles.button, { backgroundColor: theme.buttonBackground, borderColor: theme.buttonBorder }]}
-            onPress={() => handleOAuth(startAppleFlow)}
+            style={[styles.button, { backgroundColor: theme.buttonBackground, borderColor: theme.buttonBorder }, loadingAuth && { opacity: 0.6 }]}
+            onPress={() => handleOAuth(startAppleFlow, 'apple')}
+            disabled={loadingAuth !== null}
           >
-            <FontAwesome name="apple" size={24} color={theme.iconColor} style={styles.buttonIcon} />
+            {loadingAuth === 'apple' ? (
+              <ActivityIndicator color={theme.iconColor} style={styles.buttonIcon} />
+            ) : (
+              <FontAwesome name="apple" size={24} color={theme.iconColor} style={styles.buttonIcon} />
+            )}
             <Text style={[styles.buttonText, { color: theme.text }]}>Continue with Apple</Text>
           </TouchableOpacity>
         </View>
