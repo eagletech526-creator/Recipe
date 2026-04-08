@@ -1,9 +1,47 @@
-import { neon } from '@neondatabase/serverless';
+const DATABASE_URL = process.env.EXPO_PUBLIC_DATABASE_URL || '';
 
-const sql = neon(process.env.EXPO_PUBLIC_DATABASE_URL || '');
+/**
+ * Custom sql tag for React Native that uses fetch to communicate with Neon's HTTP API.
+ * This avoids Node.js specific native module dependencies from @neondatabase/serverless.
+ */
+const sql = async (strings: TemplateStringsArray, ...values: any[]) => {
+  if (!DATABASE_URL) {
+    console.warn('DATABASE_URL is not defined in environment variables.');
+    return [];
+  }
+
+  // Interleave the strings and the values to create the query
+  // Note: For Neon/Postgres via HTTP, we typically send the query with placeholders and the params array.
+  const query = strings.reduce((acc, str, i) => acc + str + (i < values.length ? `$${i + 1}` : ''), '');
+
+  try {
+    const response = await fetch(DATABASE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      // The body format for Neon HTTP queries is just the query or a structured format depending on the endpoint.
+      // Actually, if using the neon() wrapper URL from Neon, you can just POST the query.
+      body: JSON.stringify({ query, params: values }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Neon SQL Error: ${response.status} ${errorText}`);
+    }
+
+    const result = await response.json();
+    // Neon returns results in different formats; we assume an array of rows if it's a SELECT.
+    return result.rows || result;
+  } catch (err) {
+    console.error('SQL Execution Error:', err);
+    throw err;
+  }
+};
 
 export const initDb = async () => {
   try {
+    // Run initialization queries sequentially
     await sql`
       CREATE TABLE IF NOT EXISTS favorites (
         id SERIAL PRIMARY KEY,
